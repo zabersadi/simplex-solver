@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Simplex Solver</title>
+</head>
+<body>
+
+<h1>Simplex Method Solver</h1>
+
+<form method="post">
+    <label>Number of Variables:</label>
+    <input type="number" name="num_vars" required><br><br>
+
+    <label>Number of Constraints:</label>
+    <input type="number" name="num_constraints" required><br><br>
+
+    <h3>Objective Function</h3>
+    <p>Enter coefficients (x1, x2, ...)</p>
+
+    <input type="text" name="obj_0" placeholder="x1">
+    <input type="text" name="obj_1" placeholder="x2"><br><br>
+
+    <h3>Constraints</h3>
+
+    <p>Constraint 1:</p>
+    <input type="text" name="c_0_0" placeholder="x1">
+    <input type="text" name="c_0_1" placeholder="x2">
+    ≤ <input type="text" name="rhs_0"><br><br>
+
+    <p>Constraint 2:</p>
+    <input type="text" name="c_1_0" placeholder="x1">
+    <input type="text" name="c_1_1" placeholder="x2">
+    ≤ <input type="text" name="rhs_1"><br><br>
+
+    <button type="submit">Solve</button>
+</form>
+
+{% if result %}
+    <h2>Result</h2>
+
+    {% if result.success %}
+        <p><strong>Optimal Value:</strong> {{ result.optimal_value }}</p>
+
+        <h3>Variables:</h3>
+        <ul>
+        {% for var, val in result.solution.items() %}
+            <li>{{ var }} = {{ val }}</li>
+        {% endfor %}
+        </ul>
+
+        <h3>Steps:</h3>
+        {% for step in result.steps %}
+            <h4>Step {{ step.step }}</h4>
+            {% if step.entering %}
+                <p>Entering: {{ step.entering }}, Leaving: {{ step.leaving }}</p>
+            {% endif %}
+            <table border="1" cellpadding="5" cellspacing="0">
+                {% for row in step.tableau %}
+                    <tr>
+                        {% for val in row %}
+                            <td>{{ "%.2f"|format(val) }}</td>
+                        {% endfor %}
+                    </tr>
+                {% endfor %}
+            </table>
+        {% endfor %}
+
+    {% else %}
+        <p>{{ result.message }}</p>
+    {% endif %}
+{% endif %}
+
+</body>
+</html>
