@@ -1,74 +1,238 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-    <title>Simplex Solver</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simplex Method Solver</title>
+    <style>
+        body {
+            font-family: "Times New Roman", serif;
+            margin: 20px;
+            color: black;
+            background: white;
+        }
+
+        h1, h2, h3, h4 {
+            margin-bottom: 10px;
+        }
+
+        .author-line {
+            margin-top: -5px;
+            margin-bottom: 25px;
+            font-size: 16px;
+        }
+
+        .section {
+            margin-bottom: 28px;
+        }
+
+        .row {
+            margin-bottom: 12px;
+        }
+
+        label {
+            display: inline-block;
+            min-width: 180px;
+            margin-bottom: 6px;
+        }
+
+        input[type="number"],
+        input[type="text"] {
+            width: 80px;
+            padding: 4px;
+            margin: 2px 4px 2px 0;
+            border: 1px solid black;
+            background: white;
+            color: black;
+        }
+
+        button {
+            padding: 6px 14px;
+            border: 1px solid black;
+            background: white;
+            color: black;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #f3f3f3;
+        }
+
+        table {
+            border-collapse: collapse;
+            margin-top: 10px;
+            margin-bottom: 18px;
+            width: auto;
+        }
+
+        th, td {
+            border: 1px solid black;
+            padding: 6px 10px;
+            text-align: center;
+            min-width: 60px;
+        }
+
+        .inline-group {
+            margin-bottom: 12px;
+        }
+
+        .small-note {
+            font-size: 14px;
+        }
+
+        .result-block {
+            margin-top: 25px;
+        }
+
+        .step-box {
+            margin-top: 18px;
+            margin-bottom: 22px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid black;
+        }
+    </style>
 </head>
 <body>
 
-<h1>Simplex Method Solver</h1>
+    <h1>Simplex Method Solver</h1>
+    <p class="author-line">By Zaber Al Mahmud Sadi for MAT316 course.</p>
 
-<form method="post">
-    <label>Number of Variables:</label>
-    <input type="number" name="num_vars" required><br><br>
+    {% if not show_form %}
+    <div class="section">
+        <h3>Step 1: Problem Size</h3>
+        <form method="post">
+            <input type="hidden" name="stage" value="size">
 
-    <label>Number of Constraints:</label>
-    <input type="number" name="num_constraints" required><br><br>
+            <div class="row">
+                <label for="num_vars">Number of Variables:</label>
+                <input type="number" id="num_vars" name="num_vars" min="1" required>
+            </div>
 
-    <h3>Objective Function</h3>
-    <p>Enter coefficients (x1, x2, ...)</p>
+            <div class="row">
+                <label for="num_constraints">Number of Constraints:</label>
+                <input type="number" id="num_constraints" name="num_constraints" min="1" required>
+            </div>
 
-    <input type="text" name="obj_0" placeholder="x1">
-    <input type="text" name="obj_1" placeholder="x2"><br><br>
-
-    <h3>Constraints</h3>
-
-    <p>Constraint 1:</p>
-    <input type="text" name="c_0_0" placeholder="x1">
-    <input type="text" name="c_0_1" placeholder="x2">
-    ≤ <input type="text" name="rhs_0"><br><br>
-
-    <p>Constraint 2:</p>
-    <input type="text" name="c_1_0" placeholder="x1">
-    <input type="text" name="c_1_1" placeholder="x2">
-    ≤ <input type="text" name="rhs_1"><br><br>
-
-    <button type="submit">Solve</button>
-</form>
-
-{% if result %}
-    <h2>Result</h2>
-
-    {% if result.success %}
-        <p><strong>Optimal Value:</strong> {{ result.optimal_value }}</p>
-
-        <h3>Variables:</h3>
-        <ul>
-        {% for var, val in result.solution.items() %}
-            <li>{{ var }} = {{ val }}</li>
-        {% endfor %}
-        </ul>
-
-        <h3>Steps:</h3>
-        {% for step in result.steps %}
-            <h4>Step {{ step.step }}</h4>
-            {% if step.entering %}
-                <p>Entering: {{ step.entering }}, Leaving: {{ step.leaving }}</p>
-            {% endif %}
-            <table border="1" cellpadding="5" cellspacing="0">
-                {% for row in step.tableau %}
-                    <tr>
-                        {% for val in row %}
-                            <td>{{ "%.2f"|format(val) }}</td>
-                        {% endfor %}
-                    </tr>
-                {% endfor %}
-            </table>
-        {% endfor %}
-
-    {% else %}
-        <p>{{ result.message }}</p>
+            <button type="submit">Create Input Form</button>
+        </form>
+    </div>
     {% endif %}
-{% endif %}
+
+    {% if show_form %}
+    <div class="section">
+        <h3>Step 2: Enter the Problem</h3>
+        <p class="small-note">
+            Enter coefficients for a maximization problem with ≤ constraints only.
+        </p>
+
+        <form method="post">
+            <input type="hidden" name="stage" value="solve">
+            <input type="hidden" name="num_vars" value="{{ num_vars }}">
+            <input type="hidden" name="num_constraints" value="{{ num_constraints }}">
+
+            <div class="section">
+                <h4>Objective Function</h4>
+                <div class="inline-group">
+                    Maximize Z =
+                    {% for j in range(num_vars) %}
+                        <input type="text" name="obj_{{ j }}" required>
+                        x{{ j + 1 }}
+                        {% if not loop.last %}+{% endif %}
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="section">
+                <h4>Constraints</h4>
+                {% for i in range(num_constraints) %}
+                    <div class="row">
+                        <strong>Constraint {{ i + 1 }}:</strong><br>
+                        {% for j in range(num_vars) %}
+                            <input type="text" name="c_{{ i }}_{{ j }}" required>
+                            x{{ j + 1 }}
+                            {% if not loop.last %}+{% endif %}
+                        {% endfor %}
+                        ≤
+                        <input type="text" name="rhs_{{ i }}" required>
+                    </div>
+                {% endfor %}
+            </div>
+
+            <button type="submit">Solve</button>
+        </form>
+    </div>
+    {% endif %}
+
+    {% if result %}
+    <div class="result-block">
+        <h2>Result</h2>
+
+        {% if result.success %}
+            <p><strong>Message:</strong> {{ result.message }}</p>
+            <p><strong>Optimal Value:</strong> {{ "%.2f"|format(result.optimal_value) }}</p>
+
+            <h3>Variable Values</h3>
+            <table>
+                <tr>
+                    {% for var, value in result.solution.items() %}
+                        <th>{{ var }}</th>
+                    {% endfor %}
+                </tr>
+                <tr>
+                    {% for var, value in result.solution.items() %}
+                        <td>{{ "%.2f"|format(value) }}</td>
+                    {% endfor %}
+                </tr>
+            </table>
+
+            <h3>Successive Simplex Tables</h3>
+
+            {% for step in result.steps %}
+                <div class="step-box">
+                    <h4>Step {{ step.step }}</h4>
+
+                    {% if step.entering %}
+                        <p>
+                            <strong>Entering Variable:</strong> {{ step.entering }}<br>
+                            <strong>Leaving Variable:</strong> {{ step.leaving }}<br>
+                            <strong>Pivot Element:</strong> {{ "%.2f"|format(step.pivot_element) }}
+                        </p>
+                    {% else %}
+                        <p><strong>Initial Tableau</strong></p>
+                    {% endif %}
+
+                    <table>
+                        <tr>
+                            <th>BV</th>
+                            {% for col in result.col_names[:-1] %}
+                                <th>{{ col }}</th>
+                            {% endfor %}
+                            <th>{{ result.col_names[-1] }}</th>
+                        </tr>
+
+                        {% for row in step.tableau[:-1] %}
+                            <tr>
+                                <td>{{ step.basic_vars[loop.index0] }}</td>
+                                {% for val in row %}
+                                    <td>{{ "%.2f"|format(val) }}</td>
+                                {% endfor %}
+                            </tr>
+                        {% endfor %}
+
+                        <tr>
+                            <td>Z</td>
+                            {% for val in step.tableau[-1] %}
+                                <td>{{ "%.2f"|format(val) }}</td>
+                            {% endfor %}
+                        </tr>
+                    </table>
+                </div>
+            {% endfor %}
+        {% else %}
+            <p><strong>{{ result.message }}</strong></p>
+        {% endif %}
+    </div>
+    {% endif %}
 
 </body>
 </html>
